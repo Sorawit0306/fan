@@ -2,66 +2,190 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>พัดลม AI</title>
+<meta name="theme-color" content="#0d0f12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="พัดลม AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#0f1419;color:#e6edf3;font-family:system-ui,"Noto Sans Thai",sans-serif;display:flex;justify-content:center;padding:20px}
-.wrap{width:100%;max-width:420px}
-h1{font-size:20px;margin:8px 0 18px;text-align:center}
-.card{background:#1a2129;border-radius:16px;padding:20px;margin-bottom:16px}
-input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #30394a;background:#0f1419;color:#e6edf3;font-size:16px}
-button{font:inherit;cursor:pointer}
-.primary{width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:#2f81f7;color:#fff;font-size:16px}
-.err{color:#ff7b72;font-size:14px;min-height:18px;margin-top:6px}
-.big{width:150px;height:150px;border-radius:50%;margin:6px auto 14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;background:#30394a;transition:.3s}
-.big.on{background:#238636;box-shadow:0 0 40px #23863688}
-.big.off{background:#444c56}
-.big.unk{background:#30394a;color:#8b949e;font-size:16px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.chip{padding:6px 12px;border-radius:999px;background:#0f1419;font-size:14px}
-.chip.good{color:#3fb950}.chip.bad{color:#ff7b72}
-.modes{display:grid;grid-template-columns:1fr;gap:10px}
-.mode{padding:14px;border-radius:12px;border:2px solid #30394a;background:#0f1419;color:#e6edf3;font-size:16px;text-align:left}
-.mode small{display:block;color:#8b949e;font-size:12px;margin-top:2px}
-.mode.active{border-color:#2f81f7;background:#14233a}
-.mode:disabled{opacity:.45;cursor:not-allowed}
-.note{font-size:13px;color:#8b949e;text-align:center;margin-top:10px;min-height:18px}
-.link{background:none;border:0;color:#8b949e;text-decoration:underline;font-size:13px;display:block;margin:0 auto}
-.hide{display:none}
+:root{
+  --bg:#0d0f12; --panel:#13161a; --line:#252a31; --line2:#343a43;
+  --text:#e9ecef; --mute:#7f8893; --sig:#3ea6ff; --warn:#ff7a3d;
+  --sans:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.4}
+body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center}
+.mono{font-family:var(--mono)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+.hide{display:none!important}
+.page{width:100%;max-width:480px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
+@media (min-width:600px){ .page{border-left:1px solid var(--line);border-right:1px solid var(--line)} }
+
+/* top bar */
+.bar{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--mono);font-size:13px;letter-spacing:.08em;font-weight:600}
+.brand i{font-style:normal;color:var(--mute);font-weight:400}
+.linkst{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--mute)}
+.led{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.led.ok{background:var(--sig);box-shadow:0 0 0 3px #3ea6ff22;animation:pulse 2s ease-in-out infinite}
+.led.bad{background:var(--warn)}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #3ea6ff10}}
+.clock{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--mute);padding:8px 0 14px}
+
+/* login */
+#loginBox{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 0 40px}
+#loginBox h2{margin:0 0 4px;font-size:24px;font-weight:600}
+#loginBox p{margin:0 0 26px;color:var(--mute);font-size:14px}
+label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--mute);margin:16px 0 6px}
+input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1px solid var(--line2);background:var(--panel);color:var(--text);border-radius:6px;outline:none}
+input:focus{border-color:var(--sig)}
+.go{width:100%;min-height:54px;margin-top:24px;background:var(--sig);color:#0d0f12;font-weight:600;font-size:17px;border-radius:6px}
+.err{color:var(--warn);font-size:14px;min-height:20px;margin-top:10px}
+
+/* hero */
+#mainBox{flex:1;display:flex;flex-direction:column}
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.hero{display:flex;align-items:center;gap:18px;padding:22px 20px;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:28px 28px;background-position:-1px -1px;background-color:var(--panel)}
+.hero::before,.hero::after{content:"";position:absolute;width:10px;height:10px;border:2px solid var(--sig);opacity:.0}
+.hero.on::before,.hero.on::after{opacity:1}
+.hero::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.hero::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.fan{flex:none;width:112px;height:112px;background:var(--panel);border-radius:50%;box-shadow:0 0 0 8px var(--panel)}
+.fan svg{width:100%;height:100%;display:block;color:var(--mute)}
+.fan svg{overflow:visible}
+.hero.on .fan svg{color:var(--text)}
+.ripple{fill:none;stroke:var(--sig);stroke-width:1;opacity:0;transform-box:fill-box;transform-origin:center}
+.hero.on .ripple{animation:ripple 2.4s ease-out infinite}
+.hero.on .ripple.r2{animation-delay:1.2s}
+@keyframes ripple{from{transform:scale(1);opacity:.6}to{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.hero.on .ripple{animation:none}.led.ok{animation:none}}
+.readout{min-width:0}
+.readout .k{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--mute)}
+.readout .v{font-family:var(--mono);font-weight:600;font-size:60px;line-height:1.05;letter-spacing:-.02em;color:var(--mute)}
+.hero.on .v{color:var(--sig)}
+.readout .th{font-size:14px;color:var(--text);margin-top:2px}
+
+/* telemetry */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:12px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cell{background:var(--panel);padding:12px 14px;min-height:72px}
+.cell .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--mute)}
+.cell .v{font-size:17px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .v.ok{color:var(--sig)}
+.cell .v.bad{color:var(--warn)}
+
+/* mode */
+.ctrl{margin-top:auto;padding-top:20px}
+.ctrl .hd{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--mute);margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line2);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel);min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.seg .e{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--mute)}
+.seg .t{font-size:16px;font-weight:600}
+.seg button.active{background:var(--sig);color:#0d0f12}
+.seg button.active .e{color:#0d0f12aa}
+.seg button:disabled:not(.active){opacity:.4}
+.seg button:not(:disabled):not(.active):active{background:#1b1f25}
+.prog{height:3px;background:var(--line);margin-top:12px;border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--sig);transition:width .6s}
+.note{min-height:40px;margin-top:10px;font-size:13px;color:var(--mute)}
+.foot{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.06em}
+.foot button{min-height:44px;padding:0 4px;font-family:var(--sans);font-size:13px;color:var(--mute);text-decoration:underline}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>🌀 พัดลม AI</h1>
+<div class="page">
+  <header class="bar">
+    <div class="brand">FAN-AI <i>/</i> <i>NODE-01</i></div>
+    <div class="linkst"><span class="led" id="led"></span><span id="linkTxt">---</span></div>
+  </header>
+  <div class="clock"><span id="clock"></span><span id="userLine"></span></div>
 
-  <div id="loginBox" class="card hide">
-    <input id="email" type="email" placeholder="อีเมล" autocomplete="username">
-    <input id="pass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
-    <button class="primary" id="loginBtn">เข้าสู่ระบบ</button>
-    <div class="err" id="loginErr"></div>
-  </div>
+  <section id="loginBox" class="hide">
+    <h2>เข้าสู่ระบบ</h2>
+    <p>เฉพาะผู้ดูแลที่ได้รับอนุญาต</p>
+    <label for="email">EMAIL</label>
+    <input id="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label for="pass">PASSWORD</label>
+    <input id="pass" type="password" autocomplete="current-password">
+    <button class="go" id="loginBtn">เข้าสู่ระบบ</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </section>
 
-  <div id="mainBox" class="hide">
-    <div class="card">
-      <div id="big" class="big unk">...</div>
-      <div class="chips">
-        <span id="chipBoard" class="chip">บอร์ด: ...</span>
-        <span id="chipCam" class="chip">กล้อง: ...</span>
-        <span id="chipPerson" class="chip">คน: ...</span>
+  <main id="mainBox" class="hide">
+    <section class="panel hero" id="hero">
+      <div class="fan">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="ripple r1" cx="50" cy="50" r="47"/>
+          <circle class="ripple r2" cx="50" cy="50" r="47"/>
+          <circle id="blur" cx="50" cy="50" r="40" fill="#3ea6ff" opacity="0"/>
+          <g id="blades" fill="currentColor">
+            <path d="M50 50 C 42 42 38 24 46 9 C 56 7 63 18 58 38 C 56 45 53 49 50 50 Z" transform="rotate(0 50 50)"/>
+            <path d="M50 50 C 42 42 38 24 46 9 C 56 7 63 18 58 38 C 56 45 53 49 50 50 Z" transform="rotate(72 50 50)"/>
+            <path d="M50 50 C 42 42 38 24 46 9 C 56 7 63 18 58 38 C 56 45 53 49 50 50 Z" transform="rotate(144 50 50)"/>
+            <path d="M50 50 C 42 42 38 24 46 9 C 56 7 63 18 58 38 C 56 45 53 49 50 50 Z" transform="rotate(216 50 50)"/>
+            <path d="M50 50 C 42 42 38 24 46 9 C 56 7 63 18 58 38 C 56 45 53 49 50 50 Z" transform="rotate(288 50 50)"/>
+          </g>
+          <g fill="none" stroke="currentColor">
+            <circle cx="50" cy="50" r="47" stroke-width="2"/>
+            <circle cx="50" cy="50" r="36" stroke-width="1" opacity=".55"/>
+            <circle cx="50" cy="50" r="25" stroke-width="1" opacity=".55"/>
+            <g stroke-width=".8" opacity=".4">
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(0 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(30 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(60 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(90 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(120 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(150 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(180 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(210 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(240 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(270 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(300 50 50)"/>
+              <line x1="50" y1="41" x2="50" y2="3" transform="rotate(330 50 50)"/>
+            </g>
+          </g>
+          <circle cx="50" cy="50" r="8" fill="#13161a" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="50" cy="50" r="3.2" fill="#3ea6ff"/>
+        </svg>
       </div>
+      <div class="readout">
+        <div class="k">FAN STATE</div>
+        <div class="v" id="state">--</div>
+        <div class="th" id="stateTh">กำลังโหลด</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="cell"><div class="k">BOARD</div><div class="v" id="fBoard">-</div></div>
+      <div class="cell"><div class="k">CAMERA</div><div class="v" id="fCam">-</div></div>
+      <div class="cell"><div class="k">PERSON</div><div class="v" id="fPerson">-</div></div>
+      <div class="cell"><div class="k">LAST SEEN</div><div class="v mono" id="fSeen">-</div></div>
+    </section>
+
+    <section class="ctrl">
+      <div class="hd"><span>MODE</span><span id="modeTag">--</span></div>
+      <div class="seg">
+        <button data-mode="auto"><span class="e">AUTO</span><span class="t">อัตโนมัติ</span></button>
+        <button data-mode="on"><span class="e">FORCE ON</span><span class="t">บังคับเปิด</span></button>
+        <button data-mode="off"><span class="e">FORCE OFF</span><span class="t">บังคับปิด</span></button>
+      </div>
+      <div class="prog"><i id="prog"></i></div>
       <div class="note" id="note"></div>
-    </div>
-
-    <div class="card">
-      <div class="modes">
-        <button class="mode" data-mode="auto">อัตโนมัติ<small>กล้องตัดสินใจเปิด/ปิดเอง</small></button>
-        <button class="mode" data-mode="on">บังคับเปิด<small>เปิดตลอด ไม่สนกล้อง (กลับเป็นอัตโนมัติเองใน 30 นาที)</small></button>
-        <button class="mode" data-mode="off">บังคับปิด<small>ปิดตลอด ไม่สนกล้อง (กลับเป็นอัตโนมัติเองใน 30 นาที)</small></button>
-      </div>
-    </div>
-    <button class="link" id="logoutBtn">ออกจากระบบ</button>
-  </div>
+      <div class="foot"><span>v2</span><button id="logoutBtn">ออกจากระบบ</button></div>
+    </section>
+  </main>
 </div>
 
 <script type="module">
@@ -81,8 +205,8 @@ const auth = getAuth(app);
 const db = getDatabase(app);
 
 const $ = id => document.getElementById(id);
-const ONLINE_MS = 35000;
-let status = null, offset = 0, pendingId = null, unsubs = [];
+const ONLINE_MS = 35000, FORCE_MIN = 30;
+let status = null, offset = 0, pendingId = null, unsubs = [], denied = false, signedIn = false;
 
 // ---------- login ----------
 $("loginBtn").onclick = async () => {
@@ -95,17 +219,19 @@ $("logoutBtn").onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, user => {
   unsubs.forEach(f => f()); unsubs = [];
-  status = null;
-  $("loginBox").classList.toggle("hide", !!user);
-  $("mainBox").classList.toggle("hide", !user);
-  if (!user) return;
+  status = null; denied = false; pendingId = null; signedIn = !!user;
+  $("loginBox").classList.toggle("hide", signedIn);
+  $("mainBox").classList.toggle("hide", !signedIn);
+  $("userLine").textContent = signedIn ? "ADMIN" : "";
+  if (!signedIn) return;
   unsubs.push(onValue(ref(db, ".info/serverTimeOffset"), s => { offset = s.val() || 0; }));
-  unsubs.push(onValue(ref(db, "fan/status"), s => { status = s.val(); render(); },
-    () => { $("note").textContent = "อ่านข้อมูลไม่ได้ (ไม่มีสิทธิ์)"; }));
+  unsubs.push(onValue(ref(db, "fan/status"), s => { status = s.val(); denied = false; render(); },
+    () => { denied = true; render(); }));
+  render();
 });
 
 // ---------- send command ----------
-document.querySelectorAll(".mode").forEach(btn => {
+document.querySelectorAll(".seg button").forEach(btn => {
   btn.onclick = async () => {
     const id = Date.now();
     pendingId = id;
@@ -115,42 +241,89 @@ document.querySelectorAll(".mode").forEach(btn => {
   };
 });
 
+
+// ---------- fan animation (ค่อย ๆ หมุนเร็วขึ้น / ช้าลงเหมือนพัดลมจริง) ----------
+const bladesEl = $("blades"), blurEl = $("blur");
+const VMAX = 900; // องศาต่อวินาที
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ang = 0, vel = 0, target = 0, lastT = 0, raf = 0;
+function tick(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  const tau = target > vel ? 0.7 : 1.8;
+  vel += (target - vel) * (1 - Math.exp(-dt / tau));
+  if (target === 0 && vel < 2) vel = 0;
+  ang = (ang + vel * dt) % 360;
+  bladesEl.setAttribute("transform", "rotate(" + ang.toFixed(2) + " 50 50)");
+  const k = vel / VMAX;
+  blurEl.setAttribute("opacity", (0.2 * k).toFixed(3));
+  bladesEl.style.opacity = (1 - 0.4 * k).toFixed(3);
+  raf = (vel > 0 || target > 0) ? requestAnimationFrame(tick) : 0;
+}
+function setFan(on) {
+  target = (on && !reduceMotion) ? VMAX : 0;
+  if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
+}
+
 // ---------- render ----------
+const pad = n => String(n).padStart(2, "0");
+const MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+function ago(sec) {
+  if (sec < 60) return sec + "s";
+  if (sec < 3600) return Math.floor(sec / 60) + "m";
+  return ">1h";
+}
+function setV(id, text, cls) { const el = $(id); el.textContent = text; el.className = "v" + (id === "fSeen" ? " mono" : "") + (cls ? " " + cls : ""); }
+
 function render() {
-  if ($("mainBox").classList.contains("hide")) return;
+  const d = new Date(Date.now() + offset);
+  $("clock").textContent = pad(d.getDate()) + " " + MON[d.getMonth()] + " " + d.getFullYear() + "  " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  if (!signedIn) { $("linkTxt").textContent = "SIGNED OUT"; $("led").className = "led"; return; }
+
   const now = Date.now() + offset;
   const online = !!(status && status.ts && now - status.ts < ONLINE_MS);
 
   if (pendingId && status && Number(status.cmd) === pendingId) pendingId = null;
   if (pendingId && Date.now() - pendingId > 20000) pendingId = null;
 
-  const big = $("big");
-  if (!online) { big.className = "big unk"; big.textContent = "ไม่ทราบสถานะ"; }
-  else if (status.fan) { big.className = "big on"; big.textContent = "เปิดอยู่"; }
-  else { big.className = "big off"; big.textContent = "ปิดอยู่"; }
-
-  setChip("chipBoard", "บอร์ด: " + (online ? "ออนไลน์" : "ออฟไลน์"), online);
-  setChip("chipCam", "กล้อง: " + (online ? (status.camOk ? "ปกติ" : "ไม่ส่งข้อมูล") : "-"), online && status.camOk);
-  setChip("chipPerson", "คน: " + (online ? (status.person ? "เจอ" : "ไม่เจอ") : "-"), online && status.person);
-
   const mode = online ? status.mode : null;
-  document.querySelectorAll(".mode").forEach(b => {
+  const on = online && !!status.fan;
+
+  $("led").className = "led " + (online ? "ok" : "bad");
+  $("linkTxt").textContent = online ? "ONLINE" : "OFFLINE";
+  $("hero").classList.toggle("on", on);
+  setFan(on);
+
+  if (denied) { $("state").textContent = "N/A"; $("stateTh").textContent = "บัญชีนี้ไม่มีสิทธิ์"; }
+  else if (!online) { $("state").textContent = "N/A"; $("stateTh").textContent = status ? "บอร์ดหยุดส่งข้อมูล" : "ยังไม่มีข้อมูลจากบอร์ด"; }
+  else { $("state").textContent = on ? "ON" : "OFF"; $("stateTh").textContent = on ? "พัดลมกำลังทำงาน" : "พัดลมหยุดอยู่"; }
+
+  setV("fBoard", online ? "ออนไลน์" : "ออฟไลน์", online ? "ok" : "bad");
+  setV("fCam", online ? (status.camOk ? "ปกติ" : "ไม่ส่งข้อมูล") : "-", online ? (status.camOk ? "ok" : "bad") : "");
+  setV("fPerson", online ? (status.person ? "พบคน" : "ไม่พบคน") : "-", online && status.person ? "ok" : "");
+  setV("fSeen", status && status.ts ? ago(Math.max(0, Math.round((now - status.ts) / 1000))) + " ago" : "-", "");
+
+  document.querySelectorAll(".seg button").forEach(b => {
     b.classList.toggle("active", b.dataset.mode === mode);
     b.disabled = !online || !!pendingId;
   });
+  $("modeTag").textContent = mode ? ({ auto: "AUTO", on: "FORCE ON", off: "FORCE OFF" })[mode] : "--";
+
+  const forced = online && mode && mode !== "auto";
+  const remain = forced ? (status.remain || 0) : 0;
+  $("prog").style.width = forced ? Math.min(100, remain / FORCE_MIN * 100) + "%" : "0";
 
   let note = "";
-  if (!online) note = "บอร์ดออฟไลน์ สั่งไม่ได้ (เช็ก WiFi / ไฟเลี้ยงบอร์ด)";
+  if (denied) note = "ออกจากระบบแล้วเข้าด้วยบัญชีผู้ดูแล";
+  else if (!online) note = "บอร์ดออฟไลน์ สั่งการไม่ได้ ตรวจ WiFi และไฟเลี้ยงบอร์ด";
   else if (pendingId) note = "กำลังส่งคำสั่ง...";
-  else if (mode !== "auto" && status.remain > 0) note = "กลับเป็นอัตโนมัติใน " + status.remain + " นาที";
+  else if (forced) note = "บังคับ" + (mode === "on" ? "เปิด" : "ปิด") + " เหลือประมาณ " + remain + " นาที แล้วกลับเป็นอัตโนมัติ";
+  else note = "โหมดอัตโนมัติ กล้องตัดสินใจเปิดหรือปิดเอง บังคับเปิด/ปิดได้สูงสุด " + FORCE_MIN + " นาที";
   $("note").textContent = note;
 }
-function setChip(id, text, good) {
-  const el = $(id);
-  el.textContent = text;
-  el.className = "chip " + (good ? "good" : "");
-}
 setInterval(render, 1000);
+render();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>

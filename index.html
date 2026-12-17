@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>พัดลม AI</title>
+<title>FAN-AI</title>
 <meta name="theme-color" content="#0d0f12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="พัดลม AI">
+<meta name="apple-mobile-web-app-title" content="FAN-AI">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -102,9 +102,37 @@ input:focus{border-color:var(--sig)}
 .note{min-height:40px;margin-top:10px;font-size:13px;color:var(--mute)}
 .foot{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.06em}
 .foot button{min-height:44px;padding:0 4px;font-family:var(--sans);font-size:13px;color:var(--mute);text-decoration:underline}
+
+/* ---------- radar background ---------- */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.page{position:relative;z-index:1}
+#bgc{position:absolute;left:var(--cx,50%);top:var(--cy,160px);width:0;height:0}
+#bgc>*{position:absolute;left:-1200px;top:-1200px;width:2400px;height:2400px}
+.rings{border-radius:50%;
+  background:
+   repeating-radial-gradient(circle,transparent 0 159px,rgba(62,166,255,.17) 159px 160px),
+   repeating-radial-gradient(circle,transparent 0 79px,rgba(62,166,255,.08) 79px 80px);
+  -webkit-mask-image:radial-gradient(circle,#000 0,#000 45%,transparent 50%);mask-image:radial-gradient(circle,#000 0,#000 45%,transparent 50%)}
+.axis-x{background:rgba(62,166,255,.10)}
+#bgc>.axis-x{top:-.5px;height:1px}
+.axis-y{background:rgba(62,166,255,.10)}
+#bgc>.axis-y{left:-.5px;width:1px}
+.sweepd{border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(62,166,255,0) 0deg,rgba(62,166,255,0) 300deg,rgba(62,166,255,.15) 357deg,rgba(62,166,255,.5) 360deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0,#000 40%,transparent 50%);mask-image:radial-gradient(circle,#000 0,#000 40%,transparent 50%);
+  animation:sw 7s linear infinite}
+@keyframes sw{to{transform:rotate(360deg)}}
+body:not(.online) .sweepd{animation-play-state:paused;opacity:.25}
+body:not(.online) .rings{opacity:.5}
+.blip{left:210px!important;top:340px!important;width:8px!important;height:8px!important;border-radius:50%;background:var(--sig);opacity:0;transition:opacity .4s}
+.blip::after{content:"";position:absolute;inset:-6px;border:1px solid var(--sig);border-radius:50%;animation:ping 2s ease-out infinite}
+body.person .blip{opacity:1}
+@keyframes ping{from{transform:scale(.6);opacity:.9}to{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sweepd{animation:none}.blip::after{animation:none}}
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true"><div id="bgc"><div class="rings"></div><div class="axis-x"></div><div class="axis-y"></div><div class="sweepd"></div><div class="blip"></div></div></div>
 <div class="page">
   <header class="bar">
     <div class="brand">FAN-AI <i>/</i> <i>NODE-01</i></div>
@@ -264,6 +292,18 @@ function setFan(on) {
   if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
 }
 
+
+// ---------- radar background: ให้ศูนย์กลางอยู่ที่ไอคอนพัดลม ----------
+function updateBg() {
+  const f = document.querySelector(".fan");
+  const r = f.getBoundingClientRect();
+  const bg = $("bg");
+  if (r.width > 0) { bg.style.setProperty("--cx", (r.left + r.width / 2) + "px"); bg.style.setProperty("--cy", (r.top + r.height / 2) + "px"); }
+  else { bg.style.setProperty("--cx", "50%"); bg.style.setProperty("--cy", "150px"); }
+}
+addEventListener("resize", updateBg);
+addEventListener("scroll", updateBg, { passive: true });
+
 // ---------- render ----------
 const pad = n => String(n).padStart(2, "0");
 const MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
@@ -277,7 +317,7 @@ function setV(id, text, cls) { const el = $(id); el.textContent = text; el.class
 function render() {
   const d = new Date(Date.now() + offset);
   $("clock").textContent = pad(d.getDate()) + " " + MON[d.getMonth()] + " " + d.getFullYear() + "  " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-  if (!signedIn) { $("linkTxt").textContent = "SIGNED OUT"; $("led").className = "led"; return; }
+  if (!signedIn) { $("linkTxt").textContent = "SIGNED OUT"; $("led").className = "led"; document.body.classList.remove("online","person"); updateBg(); return; }
 
   const now = Date.now() + offset;
   const online = !!(status && status.ts && now - status.ts < ONLINE_MS);
@@ -292,6 +332,9 @@ function render() {
   $("linkTxt").textContent = online ? "ONLINE" : "OFFLINE";
   $("hero").classList.toggle("on", on);
   setFan(on);
+  document.body.classList.toggle("online", online);
+  document.body.classList.toggle("person", online && !!status.person);
+  updateBg();
 
   if (denied) { $("state").textContent = "N/A"; $("stateTh").textContent = "บัญชีนี้ไม่มีสิทธิ์"; }
   else if (!online) { $("state").textContent = "N/A"; $("stateTh").textContent = status ? "บอร์ดหยุดส่งข้อมูล" : "ยังไม่มีข้อมูลจากบอร์ด"; }

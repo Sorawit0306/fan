@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>พัดลม AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0f1419;color:#e6edf3;font-family:system-ui,"Noto Sans Thai",sans-serif;display:flex;justify-content:center;padding:20px}
+.wrap{width:100%;max-width:420px}
+h1{font-size:20px;margin:8px 0 18px;text-align:center}
+.card{background:#1a2129;border-radius:16px;padding:20px;margin-bottom:16px}
+input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #30394a;background:#0f1419;color:#e6edf3;font-size:16px}
+button{font:inherit;cursor:pointer}
+.primary{width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;background:#2f81f7;color:#fff;font-size:16px}
+.err{color:#ff7b72;font-size:14px;min-height:18px;margin-top:6px}
+.big{width:150px;height:150px;border-radius:50%;margin:6px auto 14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;background:#30394a;transition:.3s}
+.big.on{background:#238636;box-shadow:0 0 40px #23863688}
+.big.off{background:#444c56}
+.big.unk{background:#30394a;color:#8b949e;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{padding:6px 12px;border-radius:999px;background:#0f1419;font-size:14px}
+.chip.good{color:#3fb950}.chip.bad{color:#ff7b72}
+.modes{display:grid;grid-template-columns:1fr;gap:10px}
+.mode{padding:14px;border-radius:12px;border:2px solid #30394a;background:#0f1419;color:#e6edf3;font-size:16px;text-align:left}
+.mode small{display:block;color:#8b949e;font-size:12px;margin-top:2px}
+.mode.active{border-color:#2f81f7;background:#14233a}
+.mode:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:#8b949e;text-align:center;margin-top:10px;min-height:18px}
+.link{background:none;border:0;color:#8b949e;text-decoration:underline;font-size:13px;display:block;margin:0 auto}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌀 พัดลม AI</h1>
+
+  <div id="loginBox" class="card hide">
+    <input id="email" type="email" placeholder="อีเมล" autocomplete="username">
+    <input id="pass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+    <button class="primary" id="loginBtn">เข้าสู่ระบบ</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <div id="mainBox" class="hide">
+    <div class="card">
+      <div id="big" class="big unk">...</div>
+      <div class="chips">
+        <span id="chipBoard" class="chip">บอร์ด: ...</span>
+        <span id="chipCam" class="chip">กล้อง: ...</span>
+        <span id="chipPerson" class="chip">คน: ...</span>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+
+    <div class="card">
+      <div class="modes">
+        <button class="mode" data-mode="auto">อัตโนมัติ<small>กล้องตัดสินใจเปิด/ปิดเอง</small></button>
+        <button class="mode" data-mode="on">บังคับเปิด<small>เปิดตลอด ไม่สนกล้อง (กลับเป็นอัตโนมัติเองใน 30 นาที)</small></button>
+        <button class="mode" data-mode="off">บังคับปิด<small>ปิดตลอด ไม่สนกล้อง (กลับเป็นอัตโนมัติเองใน 30 นาที)</small></button>
+      </div>
+    </div>
+    <button class="link" id="logoutBtn">ออกจากระบบ</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA0E0lgL8PA4vOV1naBw-ZaUWZgTIf6CSU",
+  authDomain: "fan-ai-14a04.firebaseapp.com",
+  databaseURL: "https://fan-ai-14a04-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "fan-ai-14a04",
+  appId: "1:569880412447:web:d4a92a0b7a7d652709b02a"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const $ = id => document.getElementById(id);
+const ONLINE_MS = 35000;
+let status = null, offset = 0, pendingId = null, unsubs = [];
+
+// ---------- login ----------
+$("loginBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }
+  catch (e) { $("loginErr").textContent = "อีเมลหรือรหัสผ่านไม่ถูกต้อง"; }
+};
+$("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logoutBtn").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  unsubs.forEach(f => f()); unsubs = [];
+  status = null;
+  $("loginBox").classList.toggle("hide", !!user);
+  $("mainBox").classList.toggle("hide", !user);
+  if (!user) return;
+  unsubs.push(onValue(ref(db, ".info/serverTimeOffset"), s => { offset = s.val() || 0; }));
+  unsubs.push(onValue(ref(db, "fan/status"), s => { status = s.val(); render(); },
+    () => { $("note").textContent = "อ่านข้อมูลไม่ได้ (ไม่มีสิทธิ์)"; }));
+});
+
+// ---------- send command ----------
+document.querySelectorAll(".mode").forEach(btn => {
+  btn.onclick = async () => {
+    const id = Date.now();
+    pendingId = id;
+    render();
+    try { await set(ref(db, "fan/command"), { id, mode: btn.dataset.mode }); }
+    catch (e) { pendingId = null; $("note").textContent = "ส่งคำสั่งไม่สำเร็จ"; render(); }
+  };
+});
+
+// ---------- render ----------
+function render() {
+  if ($("mainBox").classList.contains("hide")) return;
+  const now = Date.now() + offset;
+  const online = !!(status && status.ts && now - status.ts < ONLINE_MS);
+
+  if (pendingId && status && Number(status.cmd) === pendingId) pendingId = null;
+  if (pendingId && Date.now() - pendingId > 20000) pendingId = null;
+
+  const big = $("big");
+  if (!online) { big.className = "big unk"; big.textContent = "ไม่ทราบสถานะ"; }
+  else if (status.fan) { big.className = "big on"; big.textContent = "เปิดอยู่"; }
+  else { big.className = "big off"; big.textContent = "ปิดอยู่"; }
+
+  setChip("chipBoard", "บอร์ด: " + (online ? "ออนไลน์" : "ออฟไลน์"), online);
+  setChip("chipCam", "กล้อง: " + (online ? (status.camOk ? "ปกติ" : "ไม่ส่งข้อมูล") : "-"), online && status.camOk);
+  setChip("chipPerson", "คน: " + (online ? (status.person ? "เจอ" : "ไม่เจอ") : "-"), online && status.person);
+
+  const mode = online ? status.mode : null;
+  document.querySelectorAll(".mode").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+    b.disabled = !online || !!pendingId;
+  });
+
+  let note = "";
+  if (!online) note = "บอร์ดออฟไลน์ สั่งไม่ได้ (เช็ก WiFi / ไฟเลี้ยงบอร์ด)";
+  else if (pendingId) note = "กำลังส่งคำสั่ง...";
+  else if (mode !== "auto" && status.remain > 0) note = "กลับเป็นอัตโนมัติใน " + status.remain + " นาที";
+  $("note").textContent = note;
+}
+function setChip(id, text, good) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = "chip " + (good ? "good" : "");
+}
+setInterval(render, 1000);
+</script>
+</body>
+</html>
